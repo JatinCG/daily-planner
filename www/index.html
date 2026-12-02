@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<title>Daily Planner</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e5e2da;--accent:#2f6f5e;--accent-ink:#fff;--warn:#c2410c;--warn-bg:#fff1e8;--ok:#2f7d4f;--ok-bg:#e7f5ec;--sel:#e3efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#16181a;--card:#1f2326;--ink:#e8e8e6;--mute:#9aa0a6;--line:#2f3438;--accent:#5fb89f;--accent-ink:#0f1a16;--warn:#fb923c;--warn-bg:#33231a;--ok:#6fcf97;--ok-bg:#1c2e24;--sel:#25332e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:1050px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{border-color:transparent;color:var(--mute);padding:4px 8px}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{font-size:13px;color:var(--mute);display:block;margin:10px 0 4px}
+.banner{border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.morning{background:#fff7d6;color:#5b4700}.banner.night{background:#e6e8ff;color:#272a6b}.banner.warn{background:var(--warn-bg);color:var(--warn)}
+@media (prefers-color-scheme:dark){.banner.morning{background:#3a3213;color:#f3dd8a}.banner.night{background:#232640;color:#c9ccff}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal-head b{font-size:17px}
+.dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow div{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.day{aspect-ratio:1/1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;font-size:15px}
+.day.empty{border:none;background:none;cursor:default}
+.day.today{outline:2px solid var(--accent)}.day.sel{background:var(--sel);border-color:var(--accent)}
+.tag{font-size:11px;border-radius:99px;padding:0 6px;line-height:16px}
+.tag.p{background:var(--warn-bg);color:var(--warn)}.tag.o{background:var(--ok-bg);color:var(--ok)}.tag.f{background:var(--line);color:var(--mute)}
+.legend{font-size:12px;color:var(--mute);margin-top:8px}
+.task{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:none}
+.task input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+.task .t{flex:1;word-break:break-word}.task.done .t{text-decoration:line-through;color:var(--mute)}
+.task small{color:var(--mute);display:block;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.sub{color:var(--mute);font-size:13px}
+.prev{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:12px;white-space:pre-wrap;word-break:break-word}
+.prev b{display:block;font-size:12px;color:var(--mute);margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+h2{font-size:16px;margin:16px 0 6px}h2:first-child{margin-top:0}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+.status{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Daily Planner</h1><span class="status" id="status"></span></header>
+  <div id="banner"></div>
+  <div class="grid">
+    <div class="card">
+      <div class="cal-head">
+        <button id="prevM" aria-label="Previous month">‹</button>
+        <b id="monthLabel"></b>
+        <div><button id="todayBtn" class="ghost">Today</button><button id="nextM" aria-label="Next month">›</button></div>
+      </div>
+      <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+      <div class="days" id="days"></div>
+      <div class="legend">Orange = pending · Green = all done · Grey = upcoming</div>
+
+      <details id="remDetails"><summary>⏰ Reminders (morning &amp; night)</summary>
+        <div class="row">
+          <div><label>Morning</label><input type="time" id="tMorning"></div>
+          <div><label>Night</label><input type="time" id="tNight"></div>
+        </div>
+        <p class="sub" id="remInfo"></p>
+        <div class="row">
+          <button id="remBtn" class="primary">Allow reminders</button>
+          <button id="exactBtn" hidden>Allow exact alarms</button>
+        </div>
+        <p class="sub" id="remMsg"></p>
+      </details>
+
+      <details id="syncDetails"><summary>🔄 Sync phone ↔ laptop</summary>
+        <p class="sub" id="syncInfo">Sync happens automatically when you have internet. Set it up once (see the README) and keep using the app offline any time.</p>
+        <label>Setup code</label>
+        <textarea id="setupBox" style="min-height:56px" placeholder="Paste the setup code from your other device, or tap “Create setup code”"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="useSetup" class="primary">Use this code</button>
+          <button id="makeSetup">Create setup code</button>
+          <button id="syncNow">Sync now</button>
+        </div>
+        <p class="sub" id="syncMsg"></p>
+        <details><summary>Enter details by hand</summary>
+          <label>Supabase project URL</label><input id="sUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocomplete="off">
+          <label>Supabase anon key</label><input id="sKey" autocapitalize="off" autocomplete="off">
+          <label>Sync code (same on every device)</label><input id="sCode" autocapitalize="off" autocomplete="off">
+          <p><button id="saveSync">Save</button> <button id="newCode">Make new sync code</button></p>
+        </details>
+      </details>
+
+      <details><summary>💾 Backup</summary>
+        <p class="sub">Copy all your data as text and keep it somewhere safe, or paste a backup to merge it back in.</p>
+        <div class="row"><button id="copyBtn">Copy backup text</button><button id="pasteBtn">Import pasted text</button></div>
+        <textarea id="pasteBox" placeholder="Paste backup text here" style="margin-top:8px;min-height:60px"></textarea>
+        <div class="sub" id="backupMsg"></div>
+      </details>
+    </div>
+
+    <div class="card" id="panel">
+      <h2 id="dayTitle"></h2>
+      <div id="prevNotes"></div>
+      <div id="taskList"></div>
+      <h2>Add a task</h2>
+      <input id="newTitle" placeholder="e.g. Study 1 hour" maxlength="200">
+      <div class="row">
+        <div><label>From</label><input type="date" id="newFrom"></div>
+        <div><label>To</label><input type="date" id="newTo"></div>
+      </div>
+      <p><button class="primary" id="addBtn">Add task</button> <span class="sub">Repeats every day between the dates.</span></p>
+      <h2>Notes &amp; feedback</h2>
+      <label for="fb">How did today go?</label>
+      <textarea id="fb" placeholder="What went well, what didn't…"></textarea>
+      <label for="tomorrow">Note for tomorrow</label>
+      <textarea id="tomorrow" placeholder="Things to remember, plan, ideas…"></textarea>
+      <div class="status" id="saveStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2,'0');
+  const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const parse = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+  const addDays = (s,n) => { const d=parse(s); d.setDate(d.getDate()+n); return ymd(d); };
+  const todayStr = () => ymd(new Date());
+  const fmtLong = s => parse(s).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const KEY='daily-planner-v1', SKEY='daily-planner-sync';
+  const LN = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  const isApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+  // ---------- storage ----------
+  let storageOK = true;
+  function load(){
+    try{ const raw=localStorage.getItem(KEY); if(raw){ const o=JSON.parse(raw); return Object.assign({tasks:{},days:{},settings:{}},o); } }
+    catch(e){ storageOK=false; }
+    return {tasks:{},days:{},settings:{}};
+  }
+  let data = load();
+  let syncCfg = {}; try{ syncCfg = JSON.parse(localStorage.getItem(SKEY)||'{}'); }catch(e){}
+  let saveTimer=null;
+  function save(changed){
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); $('saveStatus').textContent='Saved on this device ✓'; storageOK=true; }
+    catch(e){ storageOK=false; $('saveStatus').textContent='⚠ Could not save on this device'; }
+    if(changed!==false){ queueReminders(); queueSync(); }
+  }
+
+  const S = { sel:todayStr(), view:new Date() }; S.view.setDate(1);
+  const now = () => Date.now();
+  const cfg = () => ({morning:(data.settings.morning&&data.settings.morning.v)||'08:00', night:(data.settings.night&&data.settings.night.v)||'21:00'});
+
+  // ---------- logic ----------
+  const liveTasks = () => Object.entries(data.tasks).filter(([,t])=>!t.del);
+  const tasksOn = d => liveTasks().filter(([,t])=>t.start<=d&&d<=t.end).sort((a,b)=>a[1].created-b[1].created);
+  const isDone = (d,id) => { const x=data.days[d]&&data.days[d].done&&data.days[d].done[id]; return !!(x&&x.v); };
+  function dayInfo(d){ const ts=tasksOn(d); if(!ts.length) return null; return {total:ts.length,pending:ts.filter(([id])=>!isDone(d,id)).length}; }
+  function dayObj(d){ return data.days[d]||(data.days[d]={done:{}}); }
+  const field = (d,f) => (data.days[d]&&data.days[d][f]&&data.days[d][f].v)||'';
+
+  // ---------- render ----------
+  function renderBanner(){
+    const b=$('banner'); b.textContent='';
+    const h=new Date().getHours(), t=todayStr(), info=dayInfo(t);
+    const add=(cls,msg,btn,fn)=>{ const d=document.createElement('div'); d.className='banner '+cls; const s=document.createElement('span'); s.textContent=msg; d.appendChild(s); if(btn){ const bt=document.createElement('button'); bt.textContent=btn; bt.onclick=fn; d.appendChild(bt);} b.appendChild(d); };
+    if(!storageOK) add('warn','⚠ Your data could not be saved on this device.');
+    const go=id=>()=>{ S.sel=t; S.view=parse(t); S.view.setDate(1); render(); $(id).scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>$(id).focus(),300); };
+    if(h<12) add('morning','☀️ Good morning! Plan your day.'+(info?` ${info.pending} pending today.`:''),'Add tasks',go('newTitle'));
+    else if(h>=18) add('night','🌙 Evening check-in: tick what you finished and write feedback.'+(info?` ${info.pending} still pending.`:''),'Check in',go('fb'));
+  }
+  function renderCal(){
+    const v=S.view,y=v.getFullYear(),m=v.getMonth(),t=todayStr(),box=$('days');
+    $('monthLabel').textContent=v.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    box.textContent='';
+    const first=new Date(y,m,1).getDay(), n=new Date(y,m+1,0).getDate();
+    for(let i=0;i<first;i++){ const e=document.createElement('div'); e.className='day empty'; box.appendChild(e); }
+    for(let d=1;d<=n;d++){
+      const s=ymd(new Date(y,m,d)), el=document.createElement('button');
+      el.className='day'+(s===t?' today':'')+(s===S.sel?' sel':'');
+      const num=document.createElement('span'); num.textContent=d; el.appendChild(num);
+      const info=dayInfo(s);
+      if(info){ const tag=document.createElement('span'); tag.className='tag';
+        if(!info.pending){tag.classList.add('o');tag.textContent='✓';} else if(s>t){tag.classList.add('f');tag.textContent=info.total;} else {tag.classList.add('p');tag.textContent=info.pending;}
+        el.appendChild(tag); }
+      el.onclick=()=>{ S.sel=s; render(); if(innerWidth<=800) $('panel').scrollIntoView({behavior:'smooth'}); };
+      box.appendChild(el);
+    }
+  }
+  function renderPanel(){
+    const d=S.sel,t=todayStr();
+    $('dayTitle').textContent=fmtLong(d)+(d===t?' (today)':'');
+    const pd=addDays(d,-1), pn=$('prevNotes'); pn.textContent='';
+    const ptm=field(pd,'tm'), pfb=field(pd,'fb');
+    if(ptm||pfb){ const box=document.createElement('div'); box.className='prev';
+      const part=(lbl,txt,first)=>{ const b=document.createElement('b'); b.textContent=lbl; if(!first) b.style.marginTop='8px'; const x=document.createElement('div'); x.textContent=txt; box.append(b,x); };
+      if(ptm) part('Note you left for today',ptm,true);
+      if(pfb) part('Yesterday’s feedback',pfb,!ptm);
+      pn.appendChild(box); }
+    const list=$('taskList'); list.textContent='';
+    const ts=tasksOn(d);
+    if(!ts.length){ const e=document.createElement('div'); e.className='sub'; e.textContent='No tasks for this day yet.'; list.appendChild(e); }
+    ts.forEach(([id,task])=>{
+      const done=isDone(d,id), row=document.createElement('div'); row.className='task'+(done?' done':'');
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=done;
+      cb.onchange=()=>{ dayObj(d).done[id]={v:cb.checked,u:now()}; save(); render(); };
+      const tx=document.createElement('div'); tx.className='t';
+      const tt=document.createElement('span'); tt.textContent=task.title; tx.appendChild(tt);
+      if(task.start!==task.end){ const sm=document.createElement('small'); const f=x=>parse(x).toLocaleDateString(undefined,{day:'numeric',month:'short'}); sm.textContent=f(task.start)+' → '+f(task.end); tx.appendChild(sm); }
+      const del=document.createElement('button'); del.className='ghost'; del.textContent='✕'; del.setAttribute('aria-label','Delete task');
+      let armed=false;
+      del.onclick=()=>{ if(!armed){ armed=true; del.textContent='Delete all days?'; setTimeout(()=>{armed=false;del.textContent='✕';},3000); return; }
+        data.tasks[id]={title:task.title,start:task.start,end:task.end,created:task.created,del:true,u:now()}; save(); render(); };
+      row.append(cb,tx,del); list.appendChild(row);
+    });
+    if(document.activeElement!==$('fb')) $('fb').value=field(d,'fb');
+    if(document.activeElement!==$('tomorrow')) $('tomorrow').value=field(d,'tm');
+    if(!$('newFrom').dataset.touched) $('newFrom').value=d;
+    if(!$('newTo').dataset.touched) $('newTo').value=d;
+  }
+  function render(){ renderBanner(); renderCal(); renderPanel(); }
+
+  // ---------- interactions ----------
+  $('prevM').onclick=()=>{ S.view=new Date(S.view.getFullYear(),S.view.getMonth()-1,1); renderCal(); };
+  $('nextM').onclick=()=>{ S.view=new Date(S.view.getFullYear(),S.view.getMonth()+1,1); renderCal(); };
+  $('todayBtn').onclick=()=>{ S.sel=todayStr(); S.view=new Date(); S.view.setDate(1); render(); };
+  $('newFrom').oninput=e=>{ e.target.dataset.touched=1; if(!$('newTo').dataset.touched||$('newTo').value<e.target.value) $('newTo').value=e.target.value; };
+  $('newTo').oninput=e=>{ e.target.dataset.touched=1; };
+  $('addBtn').onclick=()=>{
+    const title=$('newTitle').value.trim(); if(!title){ $('newTitle').focus(); return; }
+    const from=$('newFrom').value||S.sel; let to=$('newTo').value||from; if(to<from) to=from;
+    const id=now().toString(36)+Math.random().toString(36).slice(2,5);
+    data.tasks[id]={title,start:from,end:to,created:now(),u:now()};
+    save(); $('newTitle').value=''; delete $('newFrom').dataset.touched; delete $('newTo').dataset.touched; render();
+  };
+  $('newTitle').addEventListener('keydown',e=>{ if(e.key==='Enter') $('addBtn').click(); });
+  function bindNote(el,f){
+    let tm=null;
+    const flush=()=>{ clearTimeout(tm); const d=S.sel; if(field(d,f)===el.value) return; dayObj(d)[f]={v:el.value,u:now()}; save(); };
+    el.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(flush,600); });
+    el.addEventListener('blur',flush);
+  }
+  bindNote($('fb'),'fb'); bindNote($('tomorrow'),'tm');
+
+  // ---------- reminders (native, work with the app closed) ----------
+  const CHANNEL='planner-reminders', DAYS_AHEAD=30;
+  const short=(arr,n)=>{ const s=arr.map(x=>x.title).join(', '); return s.length>n?s.slice(0,n-1)+'…':s; };
+  let remTimer=null;
+  function queueReminders(){ clearTimeout(remTimer); remTimer=setTimeout(scheduleReminders,1500); }
+  async function remPermission(){ if(!LN) return 'unsupported'; try{ const p=await LN.checkPermissions(); return p.display; }catch(e){ return 'unsupported'; } }
+  async function scheduleReminders(){
+    if(!LN) return;
+    if(await remPermission()!=='granted') { renderRem(); return; }
+    try{
+      try{ await LN.createChannel({id:CHANNEL,name:'Daily reminders',description:'Morning and night planner reminders',importance:4,visibility:1,vibration:true}); }catch(e){}
+      const pend=await LN.getPending();
+      if(pend.notifications.length) await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+      const c=cfg(), list=[], t0=new Date(), today=todayStr();
+      for(let i=0;i<DAYS_AHEAD;i++){
+        const ds=addDays(today,i), ts=tasksOn(ds), left=ts.filter(([id])=>!isDone(ds,id)).map(([,x])=>x);
+        [['morning',0],['night',1]].forEach(([k,j])=>{
+          const [hh,mm]=c[k].split(':').map(Number), at=parse(ds); at.setHours(hh,mm,0,0);
+          if(at<=t0) return;
+          let title,body,large;
+          if(k==='morning'){
+            title='☀️ Plan your day';
+            body=ts.length?`${ts.length} task${ts.length>1?'s':''} today: ${short(ts.map(x=>x[1]),90)}`:'Nothing planned yet. Add today’s tasks.';
+            large=ts.length?ts.map(x=>'• '+x[1].title).join('\n'):body;
+          }else{
+            title='🌙 Evening check-in';
+            if(!ts.length){ body='Write your feedback and plan tomorrow.'; large=body; }
+            else if(!left.length){ body='All tasks done 🎉 Add your feedback and a note for tomorrow.'; large=body; }
+            else { body=`${left.length} still pending: ${short(left,90)}`; large=left.map(x=>'• '+x.title).join('\n')+'\n\nTick what you finished and write feedback.'; }
+          }
+          list.push({id:i*2+j+1,title,body,largeBody:large,schedule:{at,allowWhileIdle:true},channelId:CHANNEL});
+        });
+      }
+      if(list.length) await LN.schedule({notifications:list});
+      renderRem();
+    }catch(e){ $('remMsg').textContent='Could not schedule reminders: '+(e&&e.message||e); }
+  }
+  async function renderRem(){
+    const c=cfg(); $('tMorning').value=c.morning; $('tNight').value=c.night;
+    const info=$('remInfo'), btn=$('remBtn'), ex=$('exactBtn');
+    if(!LN){ info.textContent='Reminders work in the Android app. In a browser, use your phone for reminders.'; btn.hidden=true; return; }
+    const p=await remPermission();
+    if(p==='granted'){ info.textContent='Reminders are on. The app schedules the next 30 days, and refreshes them every time you open it or change a task.'; btn.hidden=true; }
+    else { info.textContent='Tap to allow notifications so the morning and night reminders can show up.'; btn.hidden=false; }
+    try{ const e=await LN.checkExactNotificationSetting(); ex.hidden=!(e&&e.exact_alarm==='denied'); }catch(e){ ex.hidden=true; }
+  }
+  $('remBtn').onclick=async()=>{
+    try{ const r=await LN.requestPermissions(); $('remMsg').textContent=r.display==='granted'?'Allowed.':'Not allowed. You can turn it on in Android Settings → Apps → Daily Planner → Notifications.'; }catch(e){ $('remMsg').textContent='Could not ask for permission.'; }
+    await scheduleReminders();
+  };
+  $('exactBtn').onclick=async()=>{ try{ await LN.changeExactNotificationSetting(); }catch(e){} };
+  ['tMorning','tNight'].forEach(id=>$(id).addEventListener('change',()=>{
+    data.settings.morning={v:$('tMorning').value||'08:00',u:now()}; data.settings.night={v:$('tNight').value||'21:00',u:now()}; save(); }));
+  if(LN && LN.addListener){ try{ LN.addListener('localNotificationActionPerformed',()=>{ S.sel=todayStr(); render(); }); }catch(e){} }
+
+  // ---------- merge ----------
+  function mergeInto(a,b){
+    let changed=0;
+    Object.entries(b.tasks||{}).forEach(([id,t])=>{ const x=a.tasks[id]; if(!x||(t.u||0)>(x.u||0)){ a.tasks[id]=t; changed++; } });
+    Object.entries(b.days||{}).forEach(([d,dd])=>{
+      const x=a.days[d]||(a.days[d]={done:{}});
+      Object.entries(dd.done||{}).forEach(([id,v])=>{ const y=x.done[id]; if(!y||v.u>y.u){ x.done[id]=v; changed++; } });
+      ['fb','tm'].forEach(f=>{ if(dd[f]&&(!x[f]||dd[f].u>x[f].u)){ x[f]=dd[f]; changed++; } });
+    });
+    ['morning','night'].forEach(k=>{ const v=b.settings&&b.settings[k]; if(v&&(!a.settings[k]||v.u>a.settings[k].u)){ a.settings[k]=v; changed++; } });
+    return changed;
+  }
+  const payload=()=>JSON.stringify({app:'daily-planner',v:1,exported:new Date().toISOString(),data});
+
+  // ---------- backup (copy / paste) ----------
+  $('copyBtn').onclick=async()=>{ try{ await navigator.clipboard.writeText(payload()); $('backupMsg').textContent='Copied. Paste it into a note or message to keep a backup.'; }catch(e){ $('pasteBox').value=payload(); $('pasteBox').select(); $('backupMsg').textContent='Select all the text in the box and copy it.'; } };
+  $('pasteBtn').onclick=()=>{ const v=$('pasteBox').value.trim(); if(!v) return;
+    try{ const o=JSON.parse(v); if(!o||o.app!=='daily-planner') throw 0; const n=mergeInto(data,o.data); save(); render(); renderRem(); $('backupMsg').textContent=n?`Imported. ${n} item(s) updated.`:'Already up to date.'; $('pasteBox').value=''; }
+    catch(e){ $('backupMsg').textContent='That doesn’t look like planner backup text.'; } };
+
+  // ---------- cloud sync (Supabase, optional) ----------
+  const syncReady = () => syncCfg.url && syncCfg.key && syncCfg.code;
+  let syncing=false, syncTimer=null;
+  function queueSync(){ if(!syncReady()) return; clearTimeout(syncTimer); syncTimer=setTimeout(()=>syncNow(true),4000); }
+  async function syncNow(quiet){
+    const m=$('syncMsg');
+    if(!syncReady()){ if(!quiet) m.textContent='Set up sync first (paste a setup code).'; return; }
+    if(syncing) return; syncing=true;
+    try{
+      const base=syncCfg.url.replace(/\/+$/,'')+'/rest/v1/planner';
+      const h={apikey:syncCfg.key,Authorization:'Bearer '+syncCfg.key,'Content-Type':'application/json'};
+      const r=await fetch(base+'?id=eq.'+encodeURIComponent(syncCfg.code)+'&select=data',{headers:h});
+      if(!r.ok) throw new Error('read failed ('+r.status+')');
+      const rows=await r.json();
+      if(rows.length && rows[0].data) mergeInto(data,rows[0].data);
+      try{ localStorage.setItem(KEY,JSON.stringify(data)); }catch(e){}
+      render(); renderRem(); queueReminders();
+      const w=await fetch(base,{method:'POST',headers:Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},h),body:JSON.stringify({id:syncCfg.code,data:{tasks:data.tasks,days:data.days,settings:data.settings},updated_at:new Date().toISOString()})});
+      if(!w.ok) throw new Error('write failed ('+w.status+')');
+      syncCfg.last=new Date().toISOString(); localStorage.setItem(SKEY,JSON.stringify(syncCfg));
+      m.textContent='Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' ✓'; $('status').textContent='Synced ✓';
+    }catch(e){ if(!quiet) m.textContent='Could not sync: '+(e&&e.message||'offline')+'. It will retry later.'; $('status').textContent='Offline'; }
+    syncing=false;
+  }
+  const rand=()=>{ const a=new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a,x=>x.toString(16).padStart(2,'0')).join(''); };
+  function saveSyncCfg(){ localStorage.setItem(SKEY,JSON.stringify(syncCfg)); fillSync(); }
+  function fillSync(){ $('sUrl').value=syncCfg.url||''; $('sKey').value=syncCfg.key||''; $('sCode').value=syncCfg.code||''; if(syncReady()) $('syncInfo').textContent='Sync is on. It runs by itself whenever you have internet.'; }
+  $('saveSync').onclick=()=>{ syncCfg={url:$('sUrl').value.trim(),key:$('sKey').value.trim(),code:$('sCode').value.trim()}; saveSyncCfg(); syncNow(); };
+  $('newCode').onclick=()=>{ $('sCode').value=rand(); };
+  $('makeSetup').onclick=async()=>{
+    if(!syncReady()){ $('syncMsg').textContent='Enter the Supabase URL and key under “Enter details by hand” first.'; return; }
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify({u:syncCfg.url,k:syncCfg.key,c:syncCfg.code}))));
+    $('setupBox').value=code;
+    try{ await navigator.clipboard.writeText(code); $('syncMsg').textContent='Copied. Paste it into the app on your other device.'; }catch(e){ $('setupBox').select(); $('syncMsg').textContent='Copy the code above and paste it on your other device.'; }
+  };
+  $('useSetup').onclick=()=>{
+    try{ const o=JSON.parse(decodeURIComponent(escape(atob($('setupBox').value.trim())))); if(!o.u||!o.k||!o.c) throw 0;
+      syncCfg={url:o.u,key:o.k,code:o.c}; saveSyncCfg(); $('syncMsg').textContent='Setup saved. Syncing…'; syncNow(); }
+    catch(e){ $('syncMsg').textContent='That setup code isn’t valid.'; }
+  };
+  $('syncNow').onclick=()=>syncNow(false);
+  addEventListener('online',()=>syncNow(true));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ render(); queueReminders(); syncNow(true); } });
+  setInterval(()=>{ if(!document.hidden) syncNow(true); },120000);
+
+  // ---------- start ----------
+  fillSync(); renderRem(); render();
+  $('status').textContent=isApp?'Works offline':'Works offline in this browser';
+  if(LN){ remPermission().then(p=>{ if(p==='prompt'||p==='prompt-with-rationale'){ $('remDetails').open=true; } else queueReminders(); }); }
+  syncNow(true);
+})();
+</script>
+</body>
+</html>

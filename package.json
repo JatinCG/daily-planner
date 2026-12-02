@@ -1,0 +1,15 @@
+{
+  "name": "daily-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline daily planner with reminders and sync",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}
